@@ -1,0 +1,13 @@
+# Nur eigener Code gehoert ins Repo. Alles andere (Spieldateien, dekompilierter Code,
+# Spielstaende, Werkzeuge) bleibt lokal: deshalb Whitelist.
+/*
+!/.gitignore
+!/.github/
+!/README.md
+!/offline/
+
+/offline/build/
+/offline/installer/bin/
+/offline/installer/obj/
+/offline/installer/dist/
+.DS_Store

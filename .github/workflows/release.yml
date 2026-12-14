@@ -1,0 +1,78 @@
+name: Build & Release
+
+# Push/PR: bauen und pruefen. Tag "v*" (z. B. v1.0.0): zusaetzlich GitHub-Release mit den ZIPs.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dll:
+    name: WarriorsOffline.dll
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mono installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mono-mcs
+      - name: Kompilieren
+        run: offline/build-dll.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warriors-offline-dll
+          path: offline/build/WarriorsOffline.dll
+
+  patcher:
+    name: Patcher ${{ matrix.rid }}
+    needs: dll
+    strategy:
+      matrix:
+        include:
+          - { rid: win-x64,   os: ubuntu-latest }
+          - { rid: linux-x64, os: ubuntu-latest }
+          # macOS-Builds auf macOS, damit die Binary (ad-hoc) signiert wird
+          - { rid: osx-x64,   os: macos-latest }
+          - { rid: osx-arm64, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: warriors-offline-dll
+          path: offline/build
+      - name: Version bestimmen
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"
+          else v="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' offline/installer/WarriorsOfflinePatcher.csproj)-dev.${GITHUB_RUN_NUMBER}"; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Publish
+        shell: bash
+        run: NO_DLL=1 offline/installer/publish.sh ${{ matrix.rid }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patcher-${{ matrix.rid }}
+          path: offline/installer/dist/*.zip
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: patcher
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: patcher-*
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

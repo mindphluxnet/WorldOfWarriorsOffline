@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>WarriorsOfflinePatcher</AssemblyName>
+    <RootNamespace>WarriorsOfflinePatcher</RootNamespace>
+    <Version>1.0.0</Version>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- gleiche Patch-Logik wie build.sh -->
+    <Compile Include="../patcher/PatchCore.cs" Link="PatchCore.cs" />
+    <!-- von build-dll.sh erzeugt; enthaelt nur eigenen Code -->
+    <EmbeddedResource Include="../build/WarriorsOffline.dll" LogicalName="WarriorsOffline.dll" />
+    <!-- derselbe Schluessel wie build.sh, damit Updates ohne Neuinstallation gehen -->
+    <EmbeddedResource Include="../keystore/warriors-offline.p12" LogicalName="signing.p12" />
+  </ItemGroup>
+
+</Project>
