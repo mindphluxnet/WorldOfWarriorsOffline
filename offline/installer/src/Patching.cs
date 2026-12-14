@@ -61,12 +61,7 @@ namespace WarriorsOfflinePatcher
             foreach (var e in entries)
             {
                 if (e.Name.StartsWith("META-INF/", StringComparison.Ordinal)) continue;
-                if (e.Name == "AndroidManifest.xml")
-                {
-                    // Ohne max_aspect zeigt Android Apps mit targetSdk < 26 hoechstens 1,86:1 an -> schwarze Balken
-                    result.Add(ZipEntryRaw.Stored(e.Name, AxmlEditor.AddApplicationMetaData(e.GetUncompressed(), "android.max_aspect", 2.4f), e.Time, e.Date));
-                }
-                else if (e.Name == Game.GameDll)
+                if (e.Name == Game.GameDll)
                 {
                     result.Add(ZipEntryRaw.Stored(Game.GameDll, patchedDll, e.Time, e.Date));
                     result.Add(ZipEntryRaw.Stored(Game.OfflineDll, offlineDll, e.Time, e.Date));

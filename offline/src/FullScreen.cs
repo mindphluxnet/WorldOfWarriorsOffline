@@ -8,7 +8,8 @@ namespace WarriorsOffline
     //   - Display-Cutout (Kameraloch) mitbenutzen statt dort einen schwarzen Balken zu lassen
     // Der Patcher haengt Apply() an SessionAnalytics.Awake() und .OnApplicationPause() an,
     // weil Android die Flags nach einem Fokuswechsel zuruecksetzen kann.
-    // (Breitere Bildformate als 1,86:1 erlaubt das android.max_aspect im Manifest.)
+    // Das Seitenverhaeltnis bleibt bewusst bei Androids Standard (1,86:1, Balken links/rechts):
+    // Kino-Sequenzen und Ladebildschirm des Spiels sind nicht fuer breitere Displays gebaut.
     public static class FullScreen
     {
         const int SYSTEM_UI_FLAG_LAYOUT_STABLE = 0x100;
