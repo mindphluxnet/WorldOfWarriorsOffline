@@ -24,9 +24,17 @@ for rid in "${RIDS[@]}"; do
   echo "== $rid ($VERSION)"
   out="$HERE/bin/publish/$rid"
   rm -rf "$out"
-  "$DOTNET" publish "$HERE/WarriorsOfflinePatcher.csproj" -c Release -r "$rid" --self-contained true \
-    -p:Version="$VERSION" -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true \
-    -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o "$out" >/dev/null
+  # Ausgabe sichtbar lassen (MSBuild schreibt Fehler nach stdout); ein Wiederholversuch
+  # faengt sporadische NuGet-/Runner-Probleme ab.
+  for attempt in 1 2; do
+    if "$DOTNET" publish "$HERE/WarriorsOfflinePatcher.csproj" -c Release -r "$rid" --self-contained true \
+        -p:Version="$VERSION" -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true \
+        -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o "$out" -nologo -v minimal; then
+      break
+    fi
+    [ $attempt = 2 ] && exit 1
+    echo "== publish fehlgeschlagen, neuer Versuch ..."
+  done
   cp "$HERE/README.md" "$out/README.md"
   rm -f "$HERE/dist/WarriorsOfflinePatcher-$VERSION-$rid.zip"
   ( cd "$out" && zip -q -r "$HERE/dist/WarriorsOfflinePatcher-$VERSION-$rid.zip" . )
