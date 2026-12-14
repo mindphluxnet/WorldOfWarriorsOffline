@@ -34,8 +34,8 @@ jobs:
         include:
           - { name: windows, rids: win-x64,             os: ubuntu-latest }
           - { name: linux,   rids: linux-x64,           os: ubuntu-latest }
-          # beide macOS-Varianten auf einem Mac-Runner (dort wird die Binary ad-hoc signiert)
-          - { name: macos,   rids: osx-x64 osx-arm64,   os: macos-latest }
+          # macOS vorerst aus: Mac-Runner haben sehr lange Wartezeiten. Zum Reaktivieren:
+          # - { name: macos,   rids: osx-x64 osx-arm64,   os: macos-latest }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

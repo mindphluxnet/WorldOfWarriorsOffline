@@ -9,7 +9,7 @@ The patcher contains **no game files**: you need your own copy of the game.
 
 - The **XAPK of World of Warriors 1.13.1** (versionCode 145, about 1.1 GB, contains the APK and the OBB).
   The patcher checks the version and refuses any other one.
-- A computer (Windows, macOS or Linux) and a USB cable.
+- A computer (Windows or Linux) and a USB cable.
 - On the phone: **USB debugging** turned on
   (Settings › About phone › tap "Build number" 7 times › Developer options › USB debugging).
   Xiaomi/Redmi/POCO: also turn on "Install via USB".
@@ -44,7 +44,7 @@ Der Patcher enthält **keine Spieldateien** – du brauchst deine eigene Kopie d
 
 - Die **XAPK von World of Warriors 1.13.1** (versionCode 145, ca. 1,1 GB, enthält APK und OBB).
   Der Patcher prüft die Version und lehnt andere ab.
-- Einen Computer (Windows, macOS oder Linux) und ein USB-Kabel.
+- Einen Computer (Windows oder Linux) und ein USB-Kabel.
 - Auf dem Handy: **USB-Debugging** eingeschaltet
   (Einstellungen › Über das Telefon › 7× auf „Build-Nummer“ tippen › Entwickleroptionen › USB-Debugging).
   Xiaomi/Redmi/POCO: zusätzlich „Über USB installieren“ einschalten.
