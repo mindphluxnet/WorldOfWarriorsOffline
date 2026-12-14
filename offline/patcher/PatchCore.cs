@@ -120,6 +120,36 @@ public static class PatchCore
         Redirect(mod, iapManager, "GetFormatedPrice", iapType, "GetFormatedPrice", log);
         Redirect(mod, iapManager, "RefreshProductDetails", iapType, "RefreshProductDetails", log);
         Redirect(mod, iapManager, "PurchaseItem", iapType, "PurchaseItem", log);
+
+        // 5) Angebots-Popups (Einsteiger-Paket usw.) haben fest eingebaute Echtgeld-Preise im Prefab
+        //    ("£3.99") -> nach Show() durch den Muenzpreis ersetzen
+        Postfix(mod, mod.GetType("OfferPopup`1"), "Show", iapType, "FixOfferPrices", log);
+
+        // 6) Vollbild (Navigationsleiste ausblenden, Display-Cutout nutzen) beim Start und nach jeder Pause
+        var fullScreen = offline.MainModule.GetType("WarriorsOffline.FullScreen");
+        if (fullScreen == null) throw new Exception("WarriorsOffline.FullScreen fehlt");
+        var session = mod.GetType("SessionAnalytics");
+        Postfix(mod, session, "Awake", fullScreen, "Apply", log);
+        Postfix(mod, session, "OnApplicationPause", fullScreen, "Apply", log);
+    }
+
+    // Haengt an jedes "ret" einer void-Instanzmethode einen Aufruf Target(this) an.
+    // Das ret selbst wird zu ldarg.0 umgebaut, damit Sprungziele erhalten bleiben.
+    static void Postfix(ModuleDefinition mod, TypeDefinition type, string methodName, TypeDefinition targetType, string targetName, Action<string> log)
+    {
+        var method = Method(type, methodName);
+        if (method.ReturnType.FullName != "System.Void") throw new Exception("Postfix nur fuer void: " + methodName);
+        var target = mod.ImportReference(targetType.Methods.Single(m => m.Name == targetName && m.IsStatic && m.Parameters.Count == 1));
+        var il = method.Body.GetILProcessor();
+        foreach (var ret in method.Body.Instructions.Where(i => i.OpCode == OpCodes.Ret).ToList())
+        {
+            ret.OpCode = OpCodes.Ldarg_0;
+            ret.Operand = null;
+            var call = il.Create(OpCodes.Call, target);
+            il.InsertAfter(ret, call);
+            il.InsertAfter(call, il.Create(OpCodes.Ret));
+        }
+        log("postfix: " + type.Name + "." + methodName + " -> " + targetType.Name + "." + targetName);
     }
 
     // Ersetzt den Rumpf einer Instanzmethode durch: return Target(this, arg1, ...);

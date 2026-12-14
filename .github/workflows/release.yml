@@ -27,16 +27,15 @@ jobs:
           path: offline/build/WarriorsOffline.dll
 
   patcher:
-    name: Patcher ${{ matrix.rid }}
+    name: Patcher ${{ matrix.name }}
     needs: dll
     strategy:
       matrix:
         include:
-          - { rid: win-x64,   os: ubuntu-latest }
-          - { rid: linux-x64, os: ubuntu-latest }
-          # macOS-Builds auf macOS, damit die Binary (ad-hoc) signiert wird
-          - { rid: osx-x64,   os: macos-latest }
-          - { rid: osx-arm64, os: macos-latest }
+          - { name: windows, rids: win-x64,             os: ubuntu-latest }
+          - { name: linux,   rids: linux-x64,           os: ubuntu-latest }
+          # beide macOS-Varianten auf einem Mac-Runner (dort wird die Binary ad-hoc signiert)
+          - { name: macos,   rids: osx-x64 osx-arm64,   os: macos-latest }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -55,10 +54,10 @@ jobs:
           echo "VERSION=$v" >> "$GITHUB_ENV"
       - name: Publish
         shell: bash
-        run: NO_DLL=1 offline/installer/publish.sh ${{ matrix.rid }}
+        run: NO_DLL=1 offline/installer/publish.sh ${{ matrix.rids }}
       - uses: actions/upload-artifact@v4
         with:
-          name: patcher-${{ matrix.rid }}
+          name: patcher-${{ matrix.name }}
           path: offline/installer/dist/*.zip
 
   release:

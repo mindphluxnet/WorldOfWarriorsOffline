@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace WarriorsOffline
@@ -64,6 +66,53 @@ namespace WarriorsOffline
                 Debug.Log("[Offline] Paket " + productID + " fuer " + price + " Muenzen gekauft");
                 completedCallback(IAPManager.PurchaseResult.SUCCESS);
             }, delegate { }, text => text.Replace("{GOLD_COST}", FormatCoins(price) + " {soft}").Replace("{GOLD_AMOUNT}", name));
+        }
+
+        // ------------------------------------------------------------ Angebots-Popups
+
+        // Postfix von OfferPopup<T>.Show(): Die Kaufen-Knoepfe enthalten fest eingebaute
+        // Echtgeld-Preise aus dem Prefab ("£3.99"). Die werden durch den Muenzpreis ersetzt.
+        public static void FixOfferPrices(Component popup)
+        {
+            try
+            {
+                ProductBundle[] bundles = null;
+                var offerField = popup.GetType().GetField("_Offer", BindingFlags.Public | BindingFlags.Instance);
+                var offer = offerField != null ? offerField.GetValue(popup) as ProductOffer : null;
+                if (offer != null) bundles = offer.ProductBundles;
+
+                foreach (var label in popup.GetComponentsInChildren<UILabel>(true))
+                {
+                    string text = label.text;
+                    if (string.IsNullOrEmpty(text) || !MoneyPattern.IsMatch(text)) continue;
+                    var bundle = BundleFor(label.transform, popup.transform, bundles);
+                    if (bundle == null) continue;
+                    label.text = MoneyPattern.Replace(text, FormatCoins(PriceFor(bundle.ProductID)) + " {soft}");
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[Offline] Angebotspreise nicht ersetzt: " + e.Message);
+            }
+        }
+
+        static readonly Regex MoneyPattern = new Regex(@"(?:[£$€]\s?\d+(?:[.,]\d{1,2})?)|(?:\d+(?:[.,]\d{1,2})?\s?[£$€])");
+
+        // Bundle des naechsten ProductBundleTemplate ueber dem Label, sonst das einzige Bundle des Angebots
+        static ProductBundle BundleFor(Transform t, Transform stop, ProductBundle[] bundles)
+        {
+            var field = typeof(ProductBundleTemplate).GetField("_productBundle", BindingFlags.NonPublic | BindingFlags.Instance);
+            for (; t != null; t = t.parent)
+            {
+                var template = t.GetComponent<ProductBundleTemplate>();
+                if (template != null && field != null)
+                {
+                    var b = field.GetValue(template) as ProductBundle;
+                    if (b != null) return b;
+                }
+                if (t == stop) break;
+            }
+            return bundles != null && bundles.Length == 1 ? bundles[0] : null;
         }
 
         // ------------------------------------------------------------ Preise
