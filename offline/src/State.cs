@@ -49,6 +49,9 @@ namespace WarriorsOffline
         public Dictionary<string, long> PvpFatigue = new Dictionary<string, long>();      // Krieger-ID -> erholt ab (ms)
         public List<int> PvpRewardedWeeks = new List<int>();
 
+        // Mit Muenzen bezahlte Echtgeld-Pakete: Produkt-ID -> Anzahl Kaeufe
+        public Dictionary<string, int> IapPurchases = new Dictionary<string, int>();
+
         // Posteingang (Saisonbelohnungen)
         public List<StoredMessage> Messages = new List<StoredMessage>();
     }
@@ -104,6 +107,7 @@ namespace WarriorsOffline
             if (_state.PvpTeamLevels == null) _state.PvpTeamLevels = new List<int>();
             if (_state.PvpFatigue == null) _state.PvpFatigue = new Dictionary<string, long>();
             if (_state.PvpRewardedWeeks == null) _state.PvpRewardedWeeks = new List<int>();
+            if (_state.IapPurchases == null) _state.IapPurchases = new Dictionary<string, int>();
             if (_state.Messages == null) _state.Messages = new List<StoredMessage>();
         }
 

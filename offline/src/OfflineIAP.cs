@@ -15,7 +15,9 @@ namespace WarriorsOffline
     {
         // Aufschlag gegenueber dem Gold-Kurs des Shops, damit Muenzen -> rote Edelsteine
         // teurer ist als rote Edelsteine -> Muenzen (sonst koennte man endlos tauschen).
-        const float GemMarkup = 1.5f;
+        const float GemMarkup = 1.05f;
+        // Spielzeit-Kurs fuer Pakete: 1 Euro Originalpreis ~ so viele Kaempfe an Muenzen
+        const float BattlesPerEuro = 10f;
         const int FallbackPrice = 5000;
 
         public static bool HasProducts(IAPManager self)
@@ -60,6 +62,7 @@ namespace WarriorsOffline
             ui.Show(popups.GetPopup(GenericPopups.ShopPopups.ConfirmSoftCurrencyPurchase), delegate
             {
                 PlayerStats.Instance.RemoveCoins(price, "offline_iap", productID);
+                RecordPurchase(productID);
                 IProduct product = ProductManager.GetProduct(productID);
                 if (product != null) product.PurchaseSucessful();
                 else SaveGame.Instance.SaveAllGameData(true);
@@ -153,8 +156,50 @@ namespace WarriorsOffline
 
         static int Round(float coins)
         {
-            int step = coins >= 10000 ? 500 : 100;
+            int step = coins >= 10000 ? 500 : coins >= 1000 ? 100 : 10;
             return Mathf.Max(step, Mathf.CeilToInt(coins / step) * step);
+        }
+
+        // Muenzen fuer einen normalen Kampf auf der aktuellen Karte (dieselbe Groesse,
+        // nach der auch der Gold-Shop skaliert)
+        static float CoinsPerBattle
+        {
+            get
+            {
+                try
+                {
+                    int c = EconomyHelpers.SoftCurrencyAtCurrentMapProgression(1f);
+                    if (c > 0) return c;
+                }
+                catch (Exception) { }
+                return 25f;
+            }
+        }
+
+        // Spielzeit-Preis: VIP-Punkte entsprechen ungefaehr Euro-Cent. Enthaltene Muenzen
+        // kommen obendrauf, sonst wuerde man beim Kauf Muenzen verdienen.
+        static int PlaytimePrice(int vipPoints, ProductItem[] items)
+        {
+            float coins = 0f;
+            if (items != null)
+                foreach (var item in items)
+                    if (item != null && item._Type == ProductItem.ItemType.Coins) coins += item._Amount;
+            return Round(vipPoints / 100f * BattlesPerEuro * CoinsPerBattle + coins);
+        }
+
+        // Was der Inhalt im Gold-Shop wieder an Muenzen einbringen wuerde (rote Edelsteine + Muenzen)
+        static float ConvertibleValue(ProductItem[] items)
+        {
+            float value = 0f;
+            if (items == null) return value;
+            float perGem = CoinsPerGem;
+            foreach (var item in items)
+            {
+                if (item == null) continue;
+                if (item._Type == ProductItem.ItemType.RedGems) value += item._Amount * perGem;
+                else if (item._Type == ProductItem.ItemType.Coins) value += item._Amount;
+            }
+            return value;
         }
 
         static int GemPackPrice(ShopList.IAPItem item)
@@ -162,41 +207,47 @@ namespace WarriorsOffline
             return Round(item._Amount * CoinsPerGem * GemMarkup);
         }
 
-        // Muenzen pro VIP-Punkt, abgeleitet aus den Edelstein-Paketen (VIP-Punkte ~ Euro-Preis)
-        static float CoinsPerVipPoint
+        static int TimesPurchased(string productID)
         {
-            get
-            {
-                var rates = new List<float>();
-                foreach (var g in ShopList.Instance._Gems)
-                    if (g != null && g._VIPPoints > 0 && g._Amount > 0)
-                        rates.Add((float)GemPackPrice(g) / g._VIPPoints);
-                if (rates.Count == 0) return 0f;
-                rates.Sort();
-                return rates[rates.Count / 2];
-            }
+            int n;
+            return State.Data.IapPurchases.TryGetValue(productID, out n) ? n : 0;
+        }
+
+        static void RecordPurchase(string productID)
+        {
+            State.Data.IapPurchases[productID] = TimesPurchased(productID) + 1;
+            State.Save();
         }
 
         public static int PriceFor(string productID)
         {
             try
             {
+                // Reine Edelstein-Pakete: immer zum Gold-Shop-Kurs (sonst endloser Tausch)
                 foreach (var g in ShopList.Instance._Gems)
                     if (g != null && g.ProductID == productID && g._Amount > 0)
                         return GemPackPrice(g);
 
                 int vip = 0;
+                ProductItem[] items = null;
                 var bundles = SingletonAsset<ProductBundles>.Instance._ProductBundles;
                 if (bundles != null)
                     foreach (var b in bundles)
-                        if (b != null && b.ProductID == productID) vip = Math.Max(vip, b.VIPPoints);
+                        if (b != null && b.ProductID == productID && b.VIPPoints >= vip) { vip = b.VIPPoints; items = b._Items; }
                 var shopBundles = SingletonAsset<ShopBundles>.Instance._IAPBundles;
                 if (shopBundles != null)
                     foreach (var b in shopBundles)
-                        if (b != null && b.ProductID == productID) vip = Math.Max(vip, b.VIPPoints);
+                        if (b != null && b.ProductID == productID && b.VIPPoints >= vip) { vip = b.VIPPoints; items = b._Items; }
 
-                float perVip = CoinsPerVipPoint;
-                if (vip > 0 && perVip > 0f) return Round(vip * perVip);
+                if (vip > 0)
+                {
+                    int price = PlaytimePrice(vip, items);
+                    // Erster Kauf zum Spielzeit-Preis; danach nie unter dem Tauschwert des
+                    // Inhalts, damit sich Paket kaufen -> Edelsteine in Gold tauschen nicht lohnt.
+                    if (TimesPurchased(productID) > 0)
+                        price = Mathf.Max(price, Round(ConvertibleValue(items) * GemMarkup));
+                    return price;
+                }
             }
             catch (Exception e)
             {

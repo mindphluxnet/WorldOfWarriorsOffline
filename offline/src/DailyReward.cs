@@ -43,7 +43,7 @@ namespace WarriorsOffline
             {
                 J r;
                 int roll = rng.Next(100);
-                if (roll < 30) r = new J().Add2("Coins", 250 * rng.Next(2, 13));
+                if (roll < 30) r = new J().Add2("Coins", 500 * rng.Next(2, 13));   // 1.000 - 6.000
                 else if (roll < 50) { r = new J().Add2("BlueGems", 5 * rng.Next(1, 5)); gemCells.Add(i); }
                 else if (roll < 62) { r = new J().Add2("RedGems", rng.Next(2, 6)); gemCells.Add(i); }
                 else if (roll < 77) { r = new J().Add2("WarriorStones", 5 * rng.Next(2, 7)); gemCells.Add(i); }
