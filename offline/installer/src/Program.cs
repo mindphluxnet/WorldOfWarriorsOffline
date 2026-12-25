@@ -23,14 +23,15 @@ namespace WarriorsOfflinePatcher
         static int Run(string[] args)
         {
             string input = null, output = null;
-            bool apkOnly = false, install = false;
+            bool apkOnly = false, usb = false, wifi = false;
             for (int i = 0; i < args.Length; i++)
             {
                 switch (args[i])
                 {
                     case "--out": case "-o": output = args[++i]; break;
                     case "--apk-only": apkOnly = true; break;
-                    case "--install": install = true; break;
+                    case "--install": usb = true; break;
+                    case "--wifi": wifi = true; break;
                     case "--yes": case "-y": Ui.AssumeYes = true; break;
                     case "--lang": Ui.German = args[++i].StartsWith("de"); break;
                     case "--help": case "-h": PrintHelp(); return 0;
@@ -61,26 +62,45 @@ namespace WarriorsOfflinePatcher
             File.WriteAllBytes(output, apk);
             Ui.Ok(Ui.T("Gespeichert: ", "Saved: ") + output);
 
-            if (apkOnly || !(install || Ui.Ask(Ui.T("Jetzt auf ein per USB verbundenes Android-Handy installieren?",
-                                                    "Install it now on an Android phone connected via USB?"), true)))
+            if (!apkOnly && !usb && !wifi)
             {
-                PrintManual();
-                source.Obb?.Cleanup();
-                return 0;
+                if (Ui.AssumeYes) usb = true;
+                else switch (AskMethod())
+                {
+                    case 1: wifi = true; break;
+                    case 2: usb = true; break;
+                }
             }
-
-            Installer.Run(output, source.Obb);
+            if (wifi) WifiInstall.Run(output, source.Obb);
+            else if (usb && !apkOnly) Installer.Run(output, source.Obb);
+            else PrintManual();
             return 0;
+        }
+
+        static int AskMethod()
+        {
+            Ui.Step(Ui.T("Wie soll das Spiel aufs Handy?", "How should the game get onto the phone?"));
+            Ui.Info(Ui.T("1) Über WLAN mit QR-Code (empfohlen, ohne Kabel und Entwickleroptionen)",
+                         "1) Over Wi-Fi with a QR code (recommended, no cable or developer options)"));
+            Ui.Info(Ui.T("2) Per USB-Kabel (adb) – sichert auch den Spielstand einer alten Play-Store-Version",
+                         "2) With a USB cable (adb) – also backs up the save game of an old Play Store version"));
+            Ui.Info(Ui.T("3) Gar nicht, ich kopiere die Dateien selbst", "3) Not at all, I will copy the files myself"));
+            while (true)
+            {
+                var a = Ui.Prompt(Ui.T("1, 2 oder 3 (Enter = 1):", "1, 2 or 3 (Enter = 1):")).Trim();
+                if (a == "") return 1;
+                if (int.TryParse(a, out int n) && n >= 1 && n <= 3) return n;
+            }
         }
 
         static void PrintManual()
         {
             Ui.Step(Ui.T("Manuelle Installation", "Manual installation"));
-            Ui.Info(Ui.T("1. warriors-offline.apk auf dem Handy installieren", "1. Install warriors-offline.apk on the phone"));
-            Ui.Info(Ui.T("2. " + Game.ObbName + " nach Android/obb/" + Game.Package + "/ kopieren",
-                         "2. Copy " + Game.ObbName + " to Android/obb/" + Game.Package + "/"));
-            Ui.Info(Ui.T("Ab Android 14 lässt sich die APK nur per adb installieren – dafür den Patcher mit Installation verwenden.",
-                         "On Android 14 and newer the APK can only be installed via adb – use the patcher's install option for that."));
+            Ui.Info(Ui.T("1. warriors-offline.apk und " + Game.ObbName + " (oder die ganze XAPK) aufs Handy kopieren, z. B. in den Ordner Download",
+                         "1. Copy warriors-offline.apk and " + Game.ObbName + " (or the whole XAPK) to the phone, e.g. into the Download folder"));
+            Ui.Info(Ui.T("2. warriors-offline.apk am Handy antippen und installieren (blockiert Play Protect sie: im Play Store pausieren)",
+                         "2. Tap warriors-offline.apk on the phone and install it (if Play Protect blocks it: pause it in the Play Store)"));
+            Ui.Info(Ui.T("3. Spiel starten und die OBB- oder XAPK-Datei auswählen", "3. Start the game and choose the OBB or XAPK file"));
         }
 
         static void PrintHelp()
@@ -90,6 +110,7 @@ namespace WarriorsOfflinePatcher
   file            World of Warriors 1.13.1 XAPK, or APK (OBB next to it)
   -o, --out PATH  where to write the patched APK (default: next to the input)
   --apk-only      only build the APK, do not install
+  --wifi          offer the files to the phone over Wi-Fi without asking
   --install       install via adb without asking
   -y, --yes       answer all questions with yes
   --lang de|en    language");
@@ -185,7 +206,8 @@ namespace WarriorsOfflinePatcher
 
         public override void Cleanup()
         {
-            if (_temp != null && File.Exists(_temp)) File.Delete(_temp);
+            try { if (_temp != null && File.Exists(_temp)) File.Delete(_temp); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { } // liegt nur im Temp-Ordner
         }
     }
 }

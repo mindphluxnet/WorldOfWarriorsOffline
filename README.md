@@ -13,13 +13,15 @@ The server runs inside the game itself: an additional DLL (`WarriorsOffline.dll`
 | `offline/src/` | Offline server (C# 7, runs on Unity 4.6 / Mono) |
 | `offline/patcher/PatchCore.cs` | Cecil patches for `Assembly-CSharp.dll` (hook in `InternalRequest`, IAP → coins, …) |
 | `offline/refs/` | Reference assemblies of the game DLLs (signatures only, no code) used for compiling |
-| `offline/installer/` | Distributable patcher (.NET 8): patches the player's APK, signs it (v1+v2) and installs it via adb |
+| `offline/installer/` | Distributable patcher (.NET 8): patches the player's APK, signs it (v1+v2) and gets it onto the phone over Wi-Fi (QR code) or via adb |
+| `offline/launcher/` | Start activity (Java): asks for the OBB or XAPK on the first start, so installing needs no adb |
 | `offline/keystore/` | Signing key of the offline APK (public on purpose, so updates install without reinstalling) |
 
 ## Building
 
 ```bash
 offline/build-dll.sh               # WarriorsOffline.dll (needs Mono/mcs)
+offline/build-launcher.sh          # launcher.dex (needs a JDK and the Android SDK)
 offline/installer/publish.sh       # patcher for win/mac/linux (needs .NET 8 SDK) -> offline/installer/dist
 ```
 

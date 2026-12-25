@@ -16,6 +16,7 @@ namespace WarriorsOfflinePatcher
         public const string ManagedDir = "assets/bin/Data/Managed/";
         public const string GameDll = ManagedDir + "Assembly-CSharp.dll";
         public const string OfflineDll = ManagedDir + "WarriorsOffline.dll";
+        public const string UnityLib = "lib/armeabi-v7a/libunity.so";
         // SHA-256 der unveränderten Assembly-CSharp.dll aus 1.13.1 (versionCode 145)
         public const string GameDllSha256 = "fa7fdf0f0cf5ad962a3ad402be588341a1e9b834517b74a7ac40826ea292cb99";
         public const string ObbName = "main.145.com.mindcandy.warriors.obb";
@@ -56,12 +57,21 @@ namespace WarriorsOfflinePatcher
             }
             log(Ui.T("Spielcode gepatcht", "Game code patched"));
 
-            // alte Signatur raus, DLLs rein (unkomprimiert, wie im Original)
+            // alte Signatur raus, DLLs, Launcher und Manifest rein (unkomprimiert, wie im Original)
             var result = new List<ZipEntryRaw>();
             foreach (var e in entries)
             {
                 if (e.Name.StartsWith("META-INF/", StringComparison.Ordinal)) continue;
-                if (e.Name == Game.GameDll)
+                if (e.Name == "AndroidManifest.xml")
+                    result.Add(ZipEntryRaw.Stored(e.Name, AndroidPatch.Manifest(e.GetUncompressed()), e.Time, e.Date));
+                else if (e.Name == Game.UnityLib)
+                    result.Add(ZipEntryRaw.Stored(e.Name, AndroidPatch.UnityLibrary(e.GetUncompressed()), e.Time, e.Date));
+                else if (e.Name == "classes.dex")
+                {
+                    result.Add(e);
+                    result.Add(ZipEntryRaw.Stored("classes2.dex", Resource("launcher.dex"), e.Time, e.Date));
+                }
+                else if (e.Name == Game.GameDll)
                 {
                     result.Add(ZipEntryRaw.Stored(Game.GameDll, patchedDll, e.Time, e.Date));
                     result.Add(ZipEntryRaw.Stored(Game.OfflineDll, offlineDll, e.Time, e.Date));

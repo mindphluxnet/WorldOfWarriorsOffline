@@ -19,7 +19,6 @@ namespace WarriorsOfflinePatcher
             var adb = Adb.Obtain();
             adb.Run("start-server");
             SelectDevice(adb);
-            int.TryParse(adb.Shell("getprop ro.build.version.sdk"), out int sdk);
 
             // 1) Spielstand sichern – vor jeder Änderung
             string backup = null;
@@ -45,7 +44,7 @@ namespace WarriorsOfflinePatcher
             Ui.Info(Ui.T("Falls das Handy nachfragt: Installation dort bestätigen.",
                          "If the phone asks: confirm the installation there."));
             bool reinstalled = false;
-            var result = Install(adb, apkPath, sdk);
+            var result = Install(adb, apkPath);
             if (!result.Contains("Success"))
             {
                 if (result.Contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE") || result.Contains("signatures do not match")
@@ -60,7 +59,7 @@ namespace WarriorsOfflinePatcher
                     var un = adb.Run("uninstall", Game.Package).output;
                     if (!un.Contains("Success")) throw new UserException(Ui.T("Deinstallation fehlgeschlagen:\n", "Uninstall failed:\n") + un);
                     reinstalled = true;
-                    result = Install(adb, apkPath, sdk);
+                    result = Install(adb, apkPath);
                 }
                 if (!result.Contains("Success"))
                 {
@@ -118,14 +117,7 @@ namespace WarriorsOfflinePatcher
                 adb.Run("shell", "monkey -p " + Game.Package + " -c android.intent.category.LAUNCHER 1");
         }
 
-        static string Install(Adb adb, string apk, int sdk)
-        {
-            // Android 14+ blockiert Apps mit altem targetSdk (22) – adb darf das umgehen.
-            var args = sdk >= 34
-                ? new[] { "install", "-r", "--bypass-low-target-sdk-block", apk }
-                : new[] { "install", "-r", apk };
-            return adb.Run(args).output;
-        }
+        static string Install(Adb adb, string apk) => adb.Run("install", "-r", apk).output;
 
         static void SelectDevice(Adb adb)
         {

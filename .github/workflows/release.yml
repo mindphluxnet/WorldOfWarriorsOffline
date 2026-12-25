@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   dll:
-    name: WarriorsOffline.dll
+    name: WarriorsOffline.dll + Launcher
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,10 +21,18 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mono-mcs
       - name: Kompilieren
         run: offline/build-dll.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Launcher kompilieren (Android SDK ist auf dem Runner vorinstalliert)
+        run: offline/build-launcher.sh
       - uses: actions/upload-artifact@v4
         with:
           name: warriors-offline-dll
-          path: offline/build/WarriorsOffline.dll
+          path: |
+            offline/build/WarriorsOffline.dll
+            offline/build/launcher.dex
 
   patcher:
     name: Patcher ${{ matrix.name }}

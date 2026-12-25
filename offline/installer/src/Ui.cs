@@ -25,6 +25,27 @@ namespace WarriorsOfflinePatcher
             Console.ForegroundColor = old;
         }
 
+        // Zwei Module pro Zeichen (obere/untere Haelfte), damit der Code in ein normales Fenster passt.
+        // Farben ausdruecklich setzen: Kameras erwarten dunkel auf hell, auch im dunklen Terminal.
+        public static void PrintQr(QrCode qr)
+        {
+            const int quiet = 3;
+            ConsoleColor Color(int x, int y) =>
+                x >= 0 && y >= 0 && x < qr.Size && y < qr.Size && qr[x, y] ? ConsoleColor.Black : ConsoleColor.White;
+            for (int y = -quiet; y < qr.Size + quiet; y += 2)
+            {
+                Console.Write("   ");
+                for (int x = -quiet; x < qr.Size + quiet; x++)
+                {
+                    Console.ForegroundColor = Color(x, y);
+                    Console.BackgroundColor = Color(x, y + 1);
+                    Console.Write('▀');
+                }
+                Console.ResetColor();
+                Console.WriteLine();
+            }
+        }
+
         public static bool Ask(string question, bool defaultYes)
         {
             if (AssumeYes) return true;
