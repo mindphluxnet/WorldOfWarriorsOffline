@@ -5,7 +5,7 @@
 #   ./publish.sh osx-x64 linux-x64    -> nur diese
 #
 #   VERSION=1.2.3   ueberschreibt die Version aus der .csproj
-#   NO_DLL=1        WarriorsOffline.dll nicht neu bauen (liegt schon in offline/build)
+#   NO_DLL=1        WarriorsOffline.dll und launcher.dex nicht neu bauen (liegen schon in offline/build)
 #
 # Ergebnis: dist/WarriorsOfflinePatcher-<version>-<rid>.zip – nur eigener Code, keine Spieldateien.
 set -euo pipefail
@@ -16,8 +16,10 @@ VERSION="${VERSION:-$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$HERE/Warri
 RIDS=("$@")
 [ ${#RIDS[@]} -eq 0 ] && RIDS=(win-x64 osx-arm64 osx-x64 linux-x64)
 
-if [ "${NO_DLL:-0}" != "1" ]; then "$HERE/../build-dll.sh"; fi
-[ -f "$HERE/../build/WarriorsOffline.dll" ] || { echo "offline/build/WarriorsOffline.dll fehlt" >&2; exit 1; }
+if [ "${NO_DLL:-0}" != "1" ]; then "$HERE/../build-dll.sh"; "$HERE/../build-launcher.sh"; fi
+for f in WarriorsOffline.dll launcher.dex; do
+  [ -f "$HERE/../build/$f" ] || { echo "offline/build/$f fehlt" >&2; exit 1; }
+done
 
 mkdir -p "$HERE/dist"
 for rid in "${RIDS[@]}"; do

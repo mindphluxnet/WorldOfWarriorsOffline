@@ -22,6 +22,8 @@
     <Compile Include="../patcher/PatchCore.cs" Link="PatchCore.cs" />
     <!-- von build-dll.sh erzeugt; enthaelt nur eigenen Code -->
     <EmbeddedResource Include="../build/WarriorsOffline.dll" LogicalName="WarriorsOffline.dll" />
+    <!-- von build-launcher.sh erzeugt: Start-Activity mit OBB-Import -->
+    <EmbeddedResource Include="../build/launcher.dex" LogicalName="launcher.dex" />
     <!-- derselbe Schluessel wie build.sh, damit Updates ohne Neuinstallation gehen -->
     <EmbeddedResource Include="../keystore/warriors-offline.p12" LogicalName="signing.p12" />
   </ItemGroup>
